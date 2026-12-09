@@ -20,6 +20,7 @@
           rustfmt
           rust-analyzer
           bacon
+          clippy
         ];
 
       };
