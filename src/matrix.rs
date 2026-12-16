@@ -1,4 +1,4 @@
-//! TODO: Linear-algebra.
+//! Linear-algebra, matrices, and shiit.
 
 use std::{
     array,

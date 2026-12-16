@@ -11,7 +11,7 @@ use std::{
 /// impl native _Traits_ (like `std::ops::Add`) for native types.
 ///
 /// Under the hood it is just a _tuple-struct_, holding just a single _array_.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy)]
 pub struct VecN<T, const L: usize>(pub [T; L]);
 
 impl<T, const L: usize> VecN<T, L>
@@ -280,6 +280,125 @@ where
     fn neg(self) -> Self::Output {
         let v: Vec<T> = self.0.iter().map(|a| -*a).collect();
         VecN(v.try_into().expect("Pray to God or something."))
+    }
+}
+impl<T, const L: usize> PartialEq for VecN<T, L>
+where
+    T: PartialEq<T>,
+{
+    /// **Vector**-`VecN` `==` operation.
+    /// # Example
+    /// ```rust
+    /// use maeth::vector::VecN;
+    /// let (a,b,c) = (3.0, 4.0, 6.0);
+    /// let v1 = VecN([a,b,c]);
+    /// assert_eq!(v1, VecN([a,b,c]));
+    /// ```
+    fn eq(&self, other: &Self) -> bool {
+        for (l, r) in self.0.iter().zip(other.0.iter()) {
+            if l != r {
+                return false;
+            }
+        }
+        true
+    }
+}
+pub trait VecNFloat<T> {
+    /// $ |vector(a,b)|  = (a²+b²)^½ $
+    /// `((self.0).powi(2) + (self.1).powi(2)).sqrt()`
+    /// # Example
+    /// ```rust
+    /// use maeth::vector::{VecN, VecNFloat};
+    /// let (x, y) = (3.0f32, 4.0f32);
+    /// let v = VecN([x,y]);
+    /// assert_eq!(v.abs(), (x.powi(2)+y.powi(2)).sqrt() );
+    /// ```
+    #[must_use]
+    fn abs(&self) -> T;
+
+    /// Rotate self counterclockwise by a number of degrees
+    /// Imagine self as the x-axis and perpendicular vector as the y-axis, and it become easy.
+    /// $$
+    /// x, y = vector(a,b), vector(-b,a)
+    /// c, s = cos(rad), sin(rad)
+    /// v = x*c + y*s = vector(ac-bs, bc+as)
+    /// $$
+    /// # Example
+    /// ```rust
+    /// use maeth::vector::{VecN, VecNFloat};
+    /// let (x, y) = (3.0f32, 4.0f32);
+    /// let v = VecN([x,y]).rotate(90.0);
+    /// assert_eq!((v.0[0].round(), v.0[1].round()), (-y, x));
+    /// ```
+    #[must_use]
+    fn rotate(self, angle: T) -> Self;
+}
+
+impl<const L: usize> VecNFloat<f32> for VecN<f32, L> {
+    #[allow(clippy::cast_precision_loss)]
+    fn abs(&self) -> f32 {
+        let li32 = i32::try_from(L).expect("L should be smaller than i32::MAX");
+        let mut sum = 0_f32;
+        for i in self.0 {
+            sum += i.powi(li32);
+        }
+        sum.powf(1.0 / L as f32)
+    }
+    fn rotate(self, angle: f32) -> Self {
+        assert!(self.0.len() >= 2, "Vector need >= 2 items to rotate.");
+        let perp = self.get_perp().expect("Get (a) perpetual VecN in rotate()");
+        let rad = angle.to_radians();
+        let (c, s) = (rad.cos(), rad.sin());
+        self * c + perp * s
+    }
+}
+impl<const L: usize> VecNFloat<f64> for VecN<f64, L> {
+    #[allow(clippy::cast_precision_loss)]
+    fn abs(&self) -> f64 {
+        let li32 = i32::try_from(L).expect("L should be smaller than i32::MAX");
+        let mut sum = 0_f64;
+        for i in self.0 {
+            sum += i.powi(li32);
+        }
+        sum.powf(1.0 / L as f64)
+    }
+    fn rotate(self, angle: f64) -> Self {
+        assert!(self.0.len() >= 2, "Vector need >= 2 items to rotate.");
+        let perp = self.get_perp().expect("Get (a) perpetual VecN in rotate()");
+        let rad = angle.to_radians();
+        let (c, s) = (rad.cos(), rad.sin());
+        self * c + perp * s
+    }
+}
+
+impl<const L: usize> PartialOrd for VecN<f32, L> {
+    /// **Vector**-`VecN` `==` operation.
+    /// # Example
+    /// ```rust
+    /// use maeth::vector::VecN;
+    /// let (a,b,c) = (3.0, 4.0, 6.0);
+    /// let v1 = VecN([a,b,c]);
+    /// assert_eq!(v1, VecN([a,b,c]));
+    /// ```
+    fn partial_cmp(&self, rhs: &Self) -> Option<std::cmp::Ordering> {
+        let l_abs = self.abs();
+        let r_abs = rhs.abs();
+        l_abs.partial_cmp(&r_abs)
+    }
+}
+impl<const L: usize> PartialOrd for VecN<f64, L> {
+    /// **Vector**-`VecN` `==` operation.
+    /// # Example
+    /// ```rust
+    /// use maeth::vector::VecN;
+    /// let (a,b,c) = (3f64, 4f64, 6f64);
+    /// let v1 = VecN([a,b,c]);
+    /// assert_eq!(v1, VecN([a,b,c]));
+    /// ```
+    fn partial_cmp(&self, rhs: &Self) -> Option<std::cmp::Ordering> {
+        let l_abs = self.abs();
+        let r_abs = rhs.abs();
+        l_abs.partial_cmp(&r_abs)
     }
 }
 
