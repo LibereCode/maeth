@@ -87,6 +87,10 @@ where
 }
 
 impl<T, const L: usize> From<[T; L]> for VecN<T, L> {
+    /// # Example
+    /// ```rust
+    /// use maeth::vector::VecN;
+    /// ```
     fn from(value: [T; L]) -> Self {
         VecN(value)
     }
@@ -179,7 +183,7 @@ where
 }
 impl<const L: usize> Mul<f32> for VecN<f32, L> {
     type Output = Self;
-    /// **Skalar** `VecN` `*` operation.
+    /// **scalar** `VecN` `*` operation.
     /// # Example
     /// ```rust
     /// use maeth::vector::VecN;
@@ -187,14 +191,14 @@ impl<const L: usize> Mul<f32> for VecN<f32, L> {
     /// let v: VecN<f32, 2> = VecN([a,b]) * c;
     /// assert_eq!(&v.0, &[a*c,b*c]);
     /// ```
-    fn mul(self, skalar: f32) -> Self::Output {
-        let v: Vec<f32> = self.0.iter().map(|n| n * skalar).collect();
+    fn mul(self, scalar: f32) -> Self::Output {
+        let v: Vec<f32> = self.0.iter().map(|n| n * scalar).collect();
         VecN(v.try_into().expect("Pray to God or something."))
     }
 }
 impl<const L: usize> Mul<f64> for VecN<f64, L> {
     type Output = Self;
-    /// **Skalar** `VecN` `*` operation.
+    /// **scalar** `VecN` `*` operation.
     /// # Example
     /// ```rust
     /// use maeth::vector::VecN;
@@ -202,8 +206,8 @@ impl<const L: usize> Mul<f64> for VecN<f64, L> {
     /// let v: VecN<f64, 2> = VecN([a,b]) * c;
     /// assert_eq!(&v.0, &[a*c,b*c]);
     /// ```
-    fn mul(self, skalar: f64) -> Self::Output {
-        let v: Vec<f64> = self.0.iter().map(|n| n * skalar).collect();
+    fn mul(self, scalar: f64) -> Self::Output {
+        let v: Vec<f64> = self.0.iter().map(|n| n * scalar).collect();
         VecN(v.try_into().expect("Pray to God or something."))
     }
 }
@@ -225,7 +229,7 @@ where
     }
 }
 impl<const L: usize> MulAssign<f32> for VecN<f32, L> {
-    /// **Skalar** `VecN` `*=` operation.
+    /// **scalar** `VecN` `*=` operation.
     /// # Example
     /// ```rust
     /// use maeth::vector::VecN;
@@ -235,15 +239,15 @@ impl<const L: usize> MulAssign<f32> for VecN<f32, L> {
     ///         v *= s;
     /// assert_eq!(&v.0, &[a*s,b*s,c*s]);
     /// ```
-    fn mul_assign(&mut self, skalar: f32) {
-        // let _ = self.0.iter_mut().map(|n| *n *= skalar);
+    fn mul_assign(&mut self, scalar: f32) {
+        // let _ = self.0.iter_mut().map(|n| *n *= scalar);
         for n in &mut self.0 {
-            *n *= skalar;
+            *n *= scalar;
         }
     }
 }
 impl<const L: usize> MulAssign<f64> for VecN<f64, L> {
-    /// **Skalar** `VecN` `*=` operation.
+    /// **scalar** `VecN` `*=` operation.
     /// # Example
     /// ```rust
     /// use maeth::vector::VecN;
@@ -253,10 +257,10 @@ impl<const L: usize> MulAssign<f64> for VecN<f64, L> {
     ///         v *= s;
     /// assert_eq!(&v.0, &[a*s,b*s,c*s]);
     /// ```
-    fn mul_assign(&mut self, skalar: f64) {
-        // let _ = self.0.iter_mut().map(|n| *n *= skalar);
+    fn mul_assign(&mut self, scalar: f64) {
+        // let _ = self.0.iter_mut().map(|n| *n *= scalar);
         for n in &mut self.0 {
-            *n *= skalar;
+            *n *= scalar;
         }
     }
 }
@@ -413,7 +417,7 @@ impl<T: Mul<T, Output = T>> Mul for Vec2<T> {
 }
 impl Mul<f32> for Vec2<f32> {
     type Output = Self;
-    /// **Skalar multiplication**
+    /// **scalar multiplication**
     /// $ vector(a,b) * c = vector(ac,bc) $
     /// # Example
     /// ```rust
@@ -431,7 +435,7 @@ impl Mul<f32> for Vec2<f32> {
 }
 impl Mul<f64> for Vec2<f64> {
     type Output = Self;
-    /// **Skalar multiplication**
+    /// **scalar multiplication**
     /// $ vector(a,b) * c = vector(ac,bc) $
     /// # Example
     /// ```rust
