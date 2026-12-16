@@ -1,14 +1,10 @@
-# direnv template
+# Maeth
 
-A nix-flake template including the basics,
-and also include [direnv](https://github.com/nix-community/nix-direnv) +
-[devshell](https://nixos.wiki/wiki/Development_environment_with_nix-shell)
+My custom **math-lib**
 
-- [nix flake](./flake.nix)
-- [nix parts file](./nix/parts.nix)
-- [Readme](./README.md)
-- [License (EUPL-12)](./LICENSE)
-- [Gitignore](./.gitignore)
+## TODO
+
+- [ ] Checkout linear-algebra crate [nalgebra](https://docs.rs/nalgebra/latest/nalgebra/)
 
 ## LICENSE
 
