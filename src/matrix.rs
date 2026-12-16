@@ -3,9 +3,7 @@
 use std::{
     array,
     fmt::Debug,
-    iter::Sum,
     ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign},
-    process::Output,
 };
 
 use crate::vector::VecN;
@@ -16,7 +14,7 @@ use crate::vector::VecN;
 ///
 /// Uses `maeth::vector::VecN`, as it already impl a lot of `std::ops`.
 /// Alt without: `pub struct MatrixMN<T, const M: usize, const N: usize>(pub [[T; N]; M]);`
-/// Decided to use a mix, where the inner rows are VecN, and collected in an array.
+/// Decided to use a mix, where the inner rows are `VecN`, and collected in an array.
 #[derive(Debug)]
 pub struct MatrixMN<T, const M: usize, const N: usize>(pub [VecN<T, N>; M]);
 
@@ -43,9 +41,27 @@ where
     /// assert_eq!(&matrix.0[0].0, &[a,b,c]);
     /// assert_eq!(&matrix.0[1].0, &[d,e,f]);
     /// ```
-    fn from(value: [[T; N]; M]) -> Self {
-        let mut iter = value.into_iter();
+    fn from(arr: [[T; N]; M]) -> Self {
+        let mut iter = arr.into_iter();
         MatrixMN(array::from_fn(|_| VecN(iter.next().unwrap())))
+    }
+}
+
+impl<T, const L: usize> From<VecN<T, L>> for MatrixMN<T, 1, L>
+where
+    T: Debug,
+{
+    /// Create a matrix(-vector) from a `VecN`
+    /// # Example
+    /// ```rust
+    /// use maeth::matrix::MatrixMN;
+    /// let (a,b,c,d) = (1f32,2f32,3f32,4f32);
+    /// let v: [[f32; 4]; 1] = [[a,b,c,d]];
+    /// let mat_v = MatrixMN::from(v);
+    /// assert_eq!(&mat_v.0[0].0, &[a,b,c,d]);
+    /// ```
+    fn from(v: VecN<T, L>) -> Self {
+        MatrixMN([v])
     }
 }
 
@@ -233,7 +249,43 @@ impl<const M: usize, const N: usize> Mul<f64> for MatrixMN<f64, M, N> {
     }
 }
 
-// TODO: impl **Transpose** and **conjugate transpose**
+impl<T, const M: usize, const N: usize> MatrixMN<T, M, N>
+where
+    T: Copy,
+{
+    /// Get the **Transpose** of the matrix.
+    /// Using transpose twice on the same value will return original.
+    /// $ (`AxB`)^t == `BxA` $
+    /// $ ((`AxB`)^t)^t == `AxB` $
+    /// $$
+    /// (\[\[1, 2, 3 \],
+    ///  \[  0,-6, 7 \]\])^t ==
+    /// \[\[ 1, 0 \],
+    ///  \[  2,-6 \],
+    ///  \[  3, 7 \]\]
+    /// $$
+    ///
+    /// # Example
+    /// ```rust
+    /// use maeth::{matrix::MatrixMN, vector::VecN};
+    /// let (a,b,c, d,e,f) = (1.0,2.0,3.0, 4.0,5.0,6.0);
+    /// let arr_arr: [[f32; 3]; 2] = [[ a, b, c ],
+    ///                               [ d, e, f ]];
+    /// let matrix = MatrixMN::from(arr_arr);
+    /// assert_eq!(&matrix.0[0].0, &[a,b,c]);
+    /// assert_eq!(&matrix.0[1].0, &[d,e,f]);
+    /// let matrix_tr = matrix.trans();
+    /// assert_eq!(&matrix_tr.0[0].0, &[a,d]);
+    /// assert_eq!(&matrix_tr.0[1].0, &[b,e]);
+    /// assert_eq!(&matrix_tr.0[2].0, &[c,f]);
+    /// let matrix_tr_tr = matrix_tr.trans(); // back to original
+    /// assert_eq!(&matrix_tr_tr.0[0].0, &[a,b,c]);
+    /// assert_eq!(&matrix_tr_tr.0[1].0, &[d,e,f]);
+    /// ```
+    pub fn trans(&self) -> MatrixMN<T, N, M> {
+        MatrixMN(array::from_fn(|i| VecN(array::from_fn(|j| self.0[j].0[i]))))
+    }
+}
 
 // NOTE Matrix multiplication
 impl<T, const M: usize, const N: usize, const P: usize> Mul<MatrixMN<T, N, P>> for MatrixMN<T, M, N>
@@ -254,6 +306,10 @@ where
     /// $$
     /// In this function, _type-parameters_ implies these rules.
     ///
+    /// Coordinates: x y     (first → then ↑)
+    /// Row-Columns: row col (first ↑ then →)
+    /// ... makes sense ...
+    ///
     /// # Example
     /// ```rust
     /// use maeth::matrix::MatrixMN;
@@ -264,11 +320,17 @@ where
     /// let arr_rhs: [[f32; 2]; 3] = [[g,h],
     ///                               [i,j],
     ///                               [k,l]];
-    /// let mat_lhs = MatrixMN::from(arr_lhs);
-    /// let mat_rhs = MatrixMN::from(arr_rhs);
-    /// let matrix_prod = mat_lhs * mat_rhs;
-    /// assert_eq!(&matrix_prod.0[0].0, &[a*g+b*i+c*k, a*h+b*j+c*l]);
-    /// assert_eq!(&matrix_prod.0[1].0, &[d*g+e*i+f*k, d*h+e*j+f*l]);
+    /// let mat_lhs = MatrixMN::from(arr_lhs); // 2x3 matrix
+    /// let mat_rhs = MatrixMN::from(arr_rhs); // 3x2 matrix
+    /// let matrix_prod = mat_lhs * mat_rhs;   // becomes a 2x2 matrix
+    /// let (ag_bi_ck, ah_bj_cl) = (a*g+b*i+c*k, a*h+b*j+c*l);
+    /// assert_eq!(&matrix_prod.0[0].0, &[ag_bi_ck, ah_bj_cl]);
+    /// let (dg_ei_fk, dh_ej_fl) = (d*g+e*i+f*k, d*h+e*j+f*l);
+    /// assert_eq!(&matrix_prod.0[1].0, &[dg_ei_fk, dh_ej_fl]);
+    /// let (x,y) = (6f32, 7f32);
+    /// let v = MatrixMN::from([[x,y]]);     // Vector LARPing as a 1x2 matrix
+    /// let matrix_prod_v = v * matrix_prod; // becomes a 1x2 matrix
+    /// assert_eq!(&matrix_prod_v.0[0].0, &[x*ag_bi_ck+y*dg_ei_fk, x*ah_bj_cl+y*dh_ej_fl]);
     /// ```
     fn mul(self, rhs: MatrixMN<T, N, P>) -> Self::Output {
         MatrixMN(array::from_fn(|i| {
