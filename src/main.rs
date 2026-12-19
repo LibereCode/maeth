@@ -1,4 +1,6 @@
-use maeth::{matrix::MatrixMN, vector::VecN};
+use std::f32::consts::PI;
+
+use maeth::{cube_spin, matrix::MatrixMN, vector::VecN};
 
 /// # TODO:
 fn _cube_run() {
@@ -25,13 +27,41 @@ fn _cube_run() {
     }
 }
 
+fn matrix_x(theta: f32) -> MatrixMN<f32, 3, 3> {
+    MatrixMN([
+        VecN([1.0, 0.0, 0.0]),                  // x
+        VecN([0.0, theta.cos(), -theta.sin()]), // y
+        VecN([0.0, theta.sin(), theta.cos()]),  // z
+    ])
+}
+fn matrix_y(theta: f32) -> MatrixMN<f32, 3, 3> {
+    MatrixMN([
+        VecN([theta.cos(), 0.0, theta.sin()]),  // x
+        VecN([0.0, 1.0, 0.0]),                  // y
+        VecN([-theta.sin(), 0.0, theta.cos()]), // z
+    ])
+}
+fn matrix_z(theta: f32) -> MatrixMN<f32, 3, 3> {
+    MatrixMN([
+        VecN([theta.cos(), -theta.sin(), 0.0]), // x
+        VecN([theta.sin(), theta.cos(), 0.0]),  // y
+        VecN([0.0, 0.0, 1.0]),                  // z
+    ])
+}
+
+fn calc_trig() {
+    let [rads_x, rads_y, rads_z] = [PI / 2f32, PI / 3f32, PI / 4f32];
+    let width = 20_f32;
+    let v: VecN<f32, 3> = [width, -width, -width].into();
+    let [mat_x, mat_y, mat_z] = [matrix_x(rads_x), matrix_y(rads_y), matrix_z(rads_z)];
+    println!("{mat_x:#?},{mat_y:#?},{mat_z:#?}");
+    let mat_xyz = mat_x * mat_y * mat_z;
+    println!("{mat_xyz:#?}");
+}
+
 fn main() {
     println!("Hello, world!");
-    let v1 = VecN([3.0, 4.0, 5.0]);
-    let v2 = VecN([6.0, 8.0, 10.0]);
-    println!("v1: {v1:?}");
-    println!("v2: {v2:?}");
-    println!("v1 + v2 = {:?}", v1 + v2);
-    println!("v1 * v2 = {:?}", v1 * v2);
-    println!("v1 - v2 = {:?}", v1 - v2);
+    // cube_spin::run();
+    // calc_trig();
+    maeth::big_num::run();
 }

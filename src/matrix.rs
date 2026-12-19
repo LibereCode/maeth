@@ -317,16 +317,19 @@ where
     /// let (g,h, i,j, k,l) = (7.0,8.0, 9.0,10.0, 11.0,12.0);
     /// let arr_lhs: [[f32; 3]; 2] = [[a,b,c],
     ///                               [d,e,f]];
+    /// let mat_lhs = MatrixMN::from(arr_lhs); // 2x3 matrix
+    ///
     /// let arr_rhs: [[f32; 2]; 3] = [[g,h],
     ///                               [i,j],
     ///                               [k,l]];
-    /// let mat_lhs = MatrixMN::from(arr_lhs); // 2x3 matrix
     /// let mat_rhs = MatrixMN::from(arr_rhs); // 3x2 matrix
+    ///
     /// let matrix_prod = mat_lhs * mat_rhs;   // becomes a 2x2 matrix
     /// let (ag_bi_ck, ah_bj_cl) = (a*g+b*i+c*k, a*h+b*j+c*l);
     /// assert_eq!(&matrix_prod.0[0].0, &[ag_bi_ck, ah_bj_cl]);
     /// let (dg_ei_fk, dh_ej_fl) = (d*g+e*i+f*k, d*h+e*j+f*l);
     /// assert_eq!(&matrix_prod.0[1].0, &[dg_ei_fk, dh_ej_fl]);
+    ///
     /// let (x,y) = (6f32, 7f32);
     /// let v = MatrixMN::from([[x,y]]);     // Vector LARPing as a 1x2 matrix
     /// let matrix_prod_v = v * matrix_prod; // becomes a 1x2 matrix
