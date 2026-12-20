@@ -1,6 +1,6 @@
-# Maeth
+# Mäth
 
-My custom **math-lib**
+My custom, zero-dependencies, **math-lib**
 
 ## TODO
 

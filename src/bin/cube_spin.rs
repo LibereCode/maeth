@@ -83,8 +83,10 @@ impl Data {
         if idx >= 0 {
             #[allow(clippy::cast_sign_loss)]
             let idx = idx as usize;
-            if idx < BUF_LEN && ooz > z_buf[idx] {
-                z_buf[idx] = ooz;
+            if idx < BUF_LEN && ooz > z_buf[idx]
+            // if within BUF and closer than current at that point
+            {
+                z_buf[idx] = ooz; // set how close point is
                 buf[idx] = c;
             }
         }

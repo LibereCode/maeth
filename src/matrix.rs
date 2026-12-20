@@ -21,9 +21,16 @@ use crate::vector::{self, VecN};
 #[derive(Debug)]
 pub struct MatrixMN<T, const M: usize, const N: usize>(pub [VecN<T, N>; M]);
 
-impl<T, const M: usize, const N: usize> MatrixMN<T, M, N> {
+impl<T, const M: usize, const N: usize> MatrixMN<T, M, N>
+where
+    T: Copy,
+{
     pub fn new(m: [VecN<T, N>; M]) -> Self {
         Self(m)
+    }
+
+    pub fn get(&self, row: usize, col: usize) -> T {
+        self.0[row].0[col]
     }
 }
 
@@ -384,7 +391,7 @@ pub fn matrix_mul<T, const M: usize, const N: usize, const P: usize>(
     rhs: &MatrixMN<T, N, P>,
 ) -> MatrixMN<T, M, P>
 where
-    T: Copy + Mul<Output = T> + AddAssign<T> + Sum<T>,
+    T: Copy + Mul<Output = T> + Sum<T>,
 {
     MatrixMN(array::from_fn(|i| {
         VecN(array::from_fn(|j| {
@@ -400,4 +407,162 @@ where
     fn mul(self, rhs: MatrixMN<T, N, P>) -> Self::Output {
         matrix_mul(&self, &rhs)
     }
+}
+
+// ============ 3D Matrix ================
+
+/// x-axis rotation matrix
+#[must_use]
+pub fn rotation_x<T>(theta: f32) -> MatrixMN<T, 3, 3>
+where
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+{
+    MatrixMN::from([
+        [T::from(1u8), T::from(0u8), T::from(0u8)],
+        [T::from(0u8), T::from(theta.cos()), T::from(-theta.sin())],
+        [T::from(0u8), T::from(theta.sin()), T::from(theta.cos())],
+    ])
+}
+/// y-axis rotation matrix
+#[must_use]
+pub fn rotation_y<T>(theta: f32) -> MatrixMN<T, 3, 3>
+where
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+{
+    MatrixMN::from([
+        [T::from(theta.cos()), T::from(0u8), T::from(theta.sin())],
+        [T::from(0u8), T::from(1u8), T::from(0u8)],
+        [T::from(-theta.sin()), T::from(0u8), T::from(theta.cos())],
+    ])
+}
+/// z-axis rotation matrix
+#[must_use]
+pub fn rotation_z<T>(theta: f32) -> MatrixMN<T, 3, 3>
+where
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+{
+    MatrixMN::from([
+        [T::from(theta.cos()), T::from(-theta.sin()), T::from(0u8)],
+        [T::from(theta.sin()), T::from(theta.cos()), T::from(0u8)],
+        [T::from(0u8), T::from(0u8), T::from(1u8)],
+    ])
+}
+
+/// Rotate a `3xP` matrix
+///
+/// Calculates from right -> left
+/// $` Rx * (Ry * (Rz * rhs)) `$
+///
+/// Will pre-calculate the trigonometry.
+/// Useful if you calculate many different points with the same angle.
+/// See [wikipedia: rotation matrix](https://en.wikipedia.org/wiki/Rotation_matrix)
+///
+/// # Example
+/// ```rust
+/// use maeth::matrix::{self, MatrixMN};
+/// use std::f32::consts::PI;
+///
+/// let [rads_x, rads_y, rads_z] = [PI / 2f32, PI / 2f32, PI / 2f32];
+/// const P: usize = 1; // column length of input/resulting matrix. Can write it inline
+///
+/// let rhs: MatrixMN<f64, 3, P> = MatrixMN::from([[1_f64], [2_f64], [3_f64]]);
+///
+/// let rot /* closure */ = matrix::rotate_3d_col(&rhs, rads_x, rads_y, rads_z);
+/// // == [[3.0], [2.0], [-1.0]]
+/// assert!((rot.get(0,0)-3.0).abs() < 1e-6);
+/// assert!((rot.get(1,0)+2.0).abs() < 1e-6);
+/// assert!((rot.get(2,0)-1.0).abs() < 1e-6);
+///
+/// let rot /* closure */ = matrix::rotate_3d_col(&rhs, rads_x, rads_y, rads_z);
+/// // == [[-1.0], [2.0], [-3.0]]
+/// assert!((rot.get(0,0)-3.0).abs() < 1e-6);
+/// assert!((rot.get(1,0)+2.0).abs() < 1e-6);
+/// assert!((rot.get(2,0)-1.0).abs() < 1e-6);
+/// ```
+pub fn rotate_3d_col<T, const P: usize>(
+    rhs: &MatrixMN<T, 3, P>,
+    theta_x: f32,
+    theta_y: f32,
+    theta_z: f32,
+) -> MatrixMN<T, 3, P>
+where
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+{
+    let rot_z = matrix_mul(&rotation_z(theta_z), rhs);
+    let rot_y = matrix_mul(&rotation_y(theta_y), &rot_z);
+    matrix_mul(&rotation_x(theta_x), &rot_y)
+}
+
+/// Rotate a `Px3` matrix
+///
+/// Calculates from left -> right
+/// $` ((lhs * Rx) * Ry) * Rz) `$
+///
+/// Will pre-calculate the trigonometry.
+/// Useful if you calculate many different points with the same angle.
+/// See [wikipedia: rotation matrix](https://en.wikipedia.org/wiki/Rotation_matrix)
+///
+/// # Example
+/// ```rust
+/// use maeth::matrix::{self, MatrixMN};
+/// use std::f32::consts::PI;
+///
+/// let [rads_x, rads_y, rads_z] = [PI / 2f32, PI / 2f32, PI / 2f32];
+/// const P: usize = 1; // column length of input/resulting matrix. Can write it inline
+///
+/// let lhs: MatrixMN<f64, P, 3> = MatrixMN::from([[1_f64, 2_f64, 3_f64]]);
+///
+/// let rot /* closure */ = matrix::rotate_3d_row(&lhs, rads_x, rads_y, rads_z);
+/// // == [[3.0], [2.0], [-1.0]]
+/// assert!((rot.get(0,0)-3.0).abs() < 1e-6);
+/// assert!((rot.get(0,1)+2.0).abs() < 1e-6);
+/// assert!((rot.get(0,2)-1.0).abs() < 1e-6);
+///
+/// let rot /* closure */ = matrix::rotate_3d_row(&lhs, rads_x, rads_y, rads_z);
+/// // == [[-1.0], [2.0], [-3.0]]
+/// assert!((rot.get(0,0)-3.0).abs() < 1e-6);
+/// assert!((rot.get(0,1)+2.0).abs() < 1e-6);
+/// assert!((rot.get(0,2)-1.0).abs() < 1e-6);
+/// ```
+pub fn rotate_3d_row<T, const P: usize>(
+    lhs: &MatrixMN<T, P, 3>,
+    theta_x: f32,
+    theta_y: f32,
+    theta_z: f32,
+) -> MatrixMN<T, P, 3>
+where
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+{
+    let rot_x = matrix_mul(lhs, &rotation_x(theta_x));
+    let rot_y = matrix_mul(&rot_x, &rotation_y(theta_y));
+    matrix_mul(&rot_y, &rotation_z(theta_z))
+}
+
+pub fn get_rotate_3d_col<T, const P: usize>(
+    theta_x: f32,
+    theta_y: f32,
+    theta_z: f32,
+) -> impl Fn(&MatrixMN<T, 3, P>) -> MatrixMN<T, 3, P>
+where
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+{
+    let rot_x = rotation_x(theta_x);
+    let rot_y = rotation_y(theta_y);
+    let rot_z = rotation_z(theta_z);
+    let rotation = matrix_mul(&rot_z, &matrix_mul(&rot_y, &rot_x));
+    move |rhs| matrix_mul(&rotation, rhs)
+}
+pub fn get_rotate_3d_row<T, const P: usize>(
+    theta_x: f32,
+    theta_y: f32,
+    theta_z: f32,
+) -> impl Fn(&MatrixMN<T, P, 3>) -> MatrixMN<T, P, 3>
+where
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+{
+    let rot_x = rotation_x(theta_x);
+    let rot_y = rotation_y(theta_y);
+    let rot_z = rotation_z(theta_z);
+    let rotation = matrix_mul(&matrix_mul(&rot_x, &rot_y), &rot_z);
+    move |lhs| matrix_mul(lhs, &rotation)
 }
