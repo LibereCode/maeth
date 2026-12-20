@@ -1,6 +1,6 @@
 use std::f32::consts::PI;
 
-use maeth::{cube_spin, matrix::MatrixMN, vector::VecN};
+use maeth::{matrix::MatrixMN, vector::VecN};
 
 /// # TODO:
 fn _cube_run() {
@@ -61,7 +61,6 @@ fn calc_trig() {
 
 fn main() {
     println!("Hello, world!");
-    // cube_spin::run();
     // calc_trig();
     maeth::big_num::run();
 }

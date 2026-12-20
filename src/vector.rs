@@ -16,7 +16,7 @@ pub struct VecN<T, const L: usize>(pub [T; L]);
 
 impl<T, const L: usize> VecN<T, L>
 where
-    T: Debug + Default + Copy + Neg<Output = T>,
+    T: Debug + Copy + Neg<Output = T> + From<u8>,
 {
     #[must_use]
     pub fn new(a: [T; L]) -> Self {
@@ -53,10 +53,6 @@ where
             return Err("`lhs` was empty, not allowed".to_string());
         } else if rhs.0.is_empty() {
             return Err("`rhs` was empty, not allowed".to_string());
-        } else if self.0.len() != rhs.0.len() {
-            return Err(format!(
-                "The VecN where not equal length. lhs: {self:?}, rhs: {rhs:?}"
-            ));
         }
         // Zip together the pairs by using the `op` _operator_
         for (a, &b) in self.0.iter_mut().zip(&rhs.0) {
@@ -80,7 +76,7 @@ where
         if len < 2 {
             return None;
         }
-        let mut perp = [T::default(); L];
+        let mut perp = [T::from(0u8); L];
         (perp[0], perp[1]) = (-self.0[1], self.0[0]);
         Some(Self(perp))
     }
@@ -96,174 +92,211 @@ impl<T, const L: usize> From<[T; L]> for VecN<T, L> {
     }
 }
 
+/// `VecN` addition (`+`)
+///
+/// # Example
+/// ```rust
+/// use maeth::vector::{self,VecN};
+/// let (a,b, c,d) = (3.0, 4.0, 6.0, 8.0);
+/// let v: VecN<f32, 2> = vector::plus(&VecN([a,b]), &VecN([c,d]));
+/// assert_eq!(&v.0, &[a+c,b+d]);
+/// ```
+pub fn plus<T, const L: usize>(lhs: &VecN<T, L>, rhs: &VecN<T, L>) -> VecN<T, L>
+where
+    T: Debug + Copy + Neg<Output = T> + Add<T, Output = T> + From<u8>,
+{
+    VecN(array::from_fn(|i| lhs.0[i] + rhs.0[i]))
+}
 impl<T, const L: usize> Add for VecN<T, L>
 where
-    T: Debug + Default + Copy + Neg<Output = T> + Add<T, Output = T>,
+    T: Debug + Copy + Neg<Output = T> + Add<T, Output = T> + From<u8>,
 {
     type Output = Self;
-    /// **Vector**-`VecN` `+` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b, c,d) = (3.0, 4.0, 6.0, 8.0);
-    /// let v: VecN<f32, 2> = VecN([a,b]) + VecN([c,d]);
-    /// assert_eq!(&v.0, &[a+c,b+d]);
-    /// ```
     fn add(self, rhs: Self) -> Self::Output {
-        self.zip_items(&rhs, |a: T, b: T| a + b).unwrap()
+        plus(&self, &rhs)
     }
+}
+
+/// `VecN` increment (`+=`).
+///
+/// Can also use `lhs += rhs`.
+///
+/// # Example
+/// ```rust
+/// use maeth::vector::{self,VecN};
+/// let (a,b,c,d) = (3.0,4.0, 6.0,8.0);
+/// let mut v: VecN<f32, 2> = VecN([a,b]);
+/// vector::increment_by(&mut v, &VecN([c,d]));
+/// assert_eq!(&v.0, &[a+c,b+d]);
+/// ```
+pub fn increment_by<T, const L: usize>(lhs: &mut VecN<T, L>, rhs: &VecN<T, L>)
+where
+    T: Debug + Copy + Neg<Output = T> + AddAssign<T> + From<u8>,
+{
+    let _ = lhs.zip_assign(rhs, |a, b| *a += b);
 }
 impl<T, const L: usize> AddAssign for VecN<T, L>
 where
-    T: Debug + Default + Copy + Neg<Output = T> + AddAssign<T>,
+    T: Debug + Copy + Neg<Output = T> + AddAssign<T> + From<u8>,
 {
-    /// **Vector**-`VecN` `+=` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b,c,d) = (3.0,4.0, 6.0,8.0);
-    /// let mut v: VecN<f32, 2> = VecN([a,b]);
-    ///         v += VecN([c,d]);
-    /// assert_eq!(&v.0, &[a+c,b+d]);
-    /// ```
     fn add_assign(&mut self, rhs: Self) {
-        let _ = self.zip_assign(&rhs, |a, b| *a += b);
+        increment_by(self, &rhs);
     }
+}
+
+/// `VecN` subtraction (`-`)
+///
+/// Can also use `lhs - rhs`.
+///
+/// # Example
+/// ```rust
+/// use maeth::vector::{self, VecN};
+/// let (a,b, c,d) = (3.0, 4.0, 6.0, 8.0);
+/// let v: VecN<f32, 2> = vector::minus(&VecN([a,b]), &VecN([c,d]));
+/// assert_eq!(&v.0, &[a-c,b-d]);
+/// ```
+pub fn minus<T, const L: usize>(lhs: &VecN<T, L>, rhs: &VecN<T, L>) -> VecN<T, L>
+where
+    T: Debug + Copy + Neg<Output = T> + Sub<T, Output = T> + From<u8>,
+{
+    VecN(array::from_fn(|i| lhs.0[i] - rhs.0[i]))
 }
 impl<T, const L: usize> Sub for VecN<T, L>
 where
-    T: Debug + Default + Copy + Neg<Output = T> + Sub<T, Output = T>,
+    T: Debug + Copy + Neg<Output = T> + Sub<T, Output = T> + From<u8>,
 {
     type Output = Self;
-    /// **Vector**-`VecN` `-` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b, c,d) = (3.0, 4.0, 6.0, 8.0);
-    /// let v: VecN<f32, 2> = VecN([a,b]) - VecN([c,d]);
-    /// assert_eq!(&v.0, &[a-c,b-d]);
-    /// ```
     fn sub(self, rhs: Self) -> Self::Output {
-        self.zip_items(&rhs, |a: T, b: T| a - b).unwrap()
+        minus(&self, &rhs)
     }
+}
+
+/// `VecN` decrement (`-=`)
+///
+/// Can also use `lhs -= rhs`.
+///
+/// # Example
+/// ```rust
+/// use maeth::vector::{self, VecN};
+/// let (a,b,c,d) = (3.0,4.0, 6.0,8.0);
+/// let mut v: VecN<f32, 2> = VecN([a,b]);
+/// vector::decrement_by(&mut v, &VecN([c,d]));
+/// assert_eq!(&v.0, &[a-c,b-d]);
+/// ```
+pub fn decrement_by<T, const L: usize>(lhs: &mut VecN<T, L>, rhs: &VecN<T, L>)
+where
+    T: Debug + Copy + Neg<Output = T> + SubAssign<T> + From<u8>,
+{
+    let _ = lhs.zip_assign(rhs, |a, b| *a -= b);
 }
 impl<T, const L: usize> SubAssign for VecN<T, L>
 where
-    T: Debug + Default + Copy + Neg<Output = T> + SubAssign<T>,
+    T: Debug + Copy + Neg<Output = T> + SubAssign<T> + From<u8>,
 {
-    /// **Vector**-`VecN` `-=` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b,c,d) = (3.0,4.0, 6.0,8.0);
-    /// let mut v: VecN<f32, 2> = VecN([a,b]);
-    ///         v -= VecN([c,d]);
-    /// assert_eq!(&v.0, &[a-c,b-d]);
-    /// ```
     fn sub_assign(&mut self, rhs: Self) {
-        let _ = self.zip_assign(&rhs, |a, b| *a -= b);
+        decrement_by(self, &rhs);
     }
+}
+
+/// `VecN` multiplication (`*`)
+///
+/// Can also use `lhs * rhs`.
+///
+/// # Example
+/// ```rust
+/// use maeth::vector::{self, VecN};
+/// let (a,b, c,d) = (3.0, 4.0, 6.0, 8.0);
+/// let v: VecN<f32, 2> = vector::multiply(&VecN([a,b]), &VecN([c,d]));
+/// assert_eq!(&v.0, &[a*c,b*d]);
+/// ```
+pub fn multiply<T, const L: usize>(lhs: &VecN<T, L>, rhs: &VecN<T, L>) -> VecN<T, L>
+where
+    T: Debug + From<u8> + Copy + Neg<Output = T> + Mul<T, Output = T>,
+{
+    VecN(array::from_fn(|i| lhs.0[i] * rhs.0[i]))
 }
 impl<T, const L: usize> Mul for VecN<T, L>
 where
-    T: Debug + Default + Copy + Neg<Output = T> + Mul<T, Output = T>,
+    T: Debug + From<u8> + Copy + Neg<Output = T> + Mul<T, Output = T>,
 {
     type Output = Self;
-    /// **Vector**-`VecN` `*` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b, c,d) = (3.0, 4.0, 6.0, 8.0);
-    /// let v: VecN<f32, 2> = VecN([a,b]) * VecN([c,d]);
-    /// assert_eq!(&v.0, &[a*c,b*d]);
-    /// ```
     fn mul(self, rhs: Self) -> Self::Output {
-        self.zip_items(&rhs, |a: T, b: T| a * b).unwrap()
+        multiply(&self, &rhs)
     }
 }
-impl<const L: usize> Mul<f32> for VecN<f32, L> {
-    type Output = Self;
-    /// **scalar** `VecN` `*` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b,c) = (3.0, 4.0, 5.0);
-    /// let v: VecN<f32, 2> = VecN([a,b]) * c;
-    /// assert_eq!(&v.0, &[a*c,b*c]);
-    /// ```
-    fn mul(self, scalar: f32) -> Self::Output {
-        let v: Vec<f32> = self.0.iter().map(|n| n * scalar).collect();
-        VecN(v.try_into().expect("Pray to God or something."))
-    }
+
+/// `VecN` **scalar** multiplication (`*`)
+///
+/// Can also use `lhs * scalar`.
+///
+/// # Example
+/// ```rust
+/// use maeth::vector::{self, VecN};
+/// let (a,b,c) = (3_f64, 4_f64, 5_f64);
+/// let v: VecN<f64, 2> = vector::scalar_mul(&VecN([a,b]), c);
+/// assert_eq!(&v.0, &[a*c, b*c]);
+/// ```
+pub fn scalar_mul<T, const L: usize>(lhs: &VecN<T, L>, scalar: T) -> VecN<T, L>
+where
+    T: Mul<T, Output = T> + Debug + Copy,
+{
+    VecN(array::from_fn(|i| lhs.0[i] * scalar))
 }
-impl<const L: usize> Mul<f64> for VecN<f64, L> {
-    type Output = Self;
-    /// **scalar** `VecN` `*` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b,c) = (3.0, 4.0, 5.0);
-    /// let v: VecN<f64, 2> = VecN([a,b]) * c;
-    /// assert_eq!(&v.0, &[a*c,b*c]);
-    /// ```
-    fn mul(self, scalar: f64) -> Self::Output {
-        let v: Vec<f64> = self.0.iter().map(|n| n * scalar).collect();
-        VecN(v.try_into().expect("Pray to God or something."))
-    }
+macro_rules! impl_vec_scalar_mul {
+    ($($t:ty),* $(,)?) => {
+        $(
+            impl<const L: usize> Mul<$t> for VecN<$t, L> {
+                type Output = Self;
+                fn mul(self, scalar: $t) -> Self::Output {
+                    scalar_mul(&self, scalar)
+                }
+            }
+        )*
+    };
+}
+impl_vec_scalar_mul!(f32, f64, i32, i64, u32);
+
+/// `VecN` scaling (`*=`)
+///
+/// Can also use `lhs *= rhs`.
+///
+/// # Example
+/// ```rust
+/// use maeth::vector::{self, VecN};
+/// let (a,b,c,d) = (3.0,4.0, 6.0,8.0);
+/// let mut v = VecN([a,b]);
+/// vector::scale_by(&mut v, &VecN([c,d]));
+/// assert_eq!(&v.0, &[a*c,b*d]);
+/// ```
+pub fn scale_by<T, const L: usize>(lhs: &mut VecN<T, L>, rhs: &VecN<T, L>)
+where
+    T: Debug + From<u8> + Copy + Neg<Output = T> + MulAssign<T>,
+{
+    let _ = lhs.zip_assign(rhs, |a, b| *a *= b);
 }
 impl<T, const L: usize> MulAssign for VecN<T, L>
 where
-    T: Debug + Default + Copy + Neg<Output = T> + MulAssign<T>,
+    T: Debug + From<u8> + Copy + Neg<Output = T> + MulAssign<T>,
 {
-    /// **Vector**-`VecN` `*=` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b,c,d) = (3.0,4.0, 6.0,8.0);
-    /// let mut v = VecN([a,b]);
-    ///         v *= VecN([c,d]);
-    /// assert_eq!(&v.0, &[a*c,b*d]);
-    /// ```
     fn mul_assign(&mut self, rhs: Self) {
-        let _ = self.zip_assign(&rhs, |a, b| *a *= b);
+        scale_by(self, &rhs);
     }
 }
-impl<const L: usize> MulAssign<f32> for VecN<f32, L> {
-    /// **scalar** `VecN` `*=` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b,c) = (3.0, 4.0, 5.0);
-    /// let s = 2.0;
-    /// let mut v = VecN([a,b,c]);
-    ///         v *= s;
-    /// assert_eq!(&v.0, &[a*s,b*s,c*s]);
-    /// ```
-    fn mul_assign(&mut self, scalar: f32) {
-        // let _ = self.0.iter_mut().map(|n| *n *= scalar);
-        for n in &mut self.0 {
-            *n *= scalar;
-        }
-    }
+macro_rules! impl_scalar_mul_assign {
+    ($($t:ty),* $(,)?) => {
+        $(
+            impl<const L: usize> MulAssign<$t> for VecN<$t, L> {
+                fn mul_assign(&mut self, scalar: $t) {
+                    for n in &mut self.0 {
+                        *n *= scalar;
+                    }
+                }
+            }
+        )*
+    };
 }
-impl<const L: usize> MulAssign<f64> for VecN<f64, L> {
-    /// **scalar** `VecN` `*=` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b,c) = (3.0, 4.0, 5.0);
-    /// let s = 2.0;
-    /// let mut v = VecN([a,b,c]);
-    ///         v *= s;
-    /// assert_eq!(&v.0, &[a*s,b*s,c*s]);
-    /// ```
-    fn mul_assign(&mut self, scalar: f64) {
-        // let _ = self.0.iter_mut().map(|n| *n *= scalar);
-        for n in &mut self.0 {
-            *n *= scalar;
-        }
-    }
-}
+impl_scalar_mul_assign!(f32, f64, i32, i64, u32);
+
 impl<T, const L: usize> Neg for VecN<T, L>
 where
     T: Debug + Default + Copy + Neg<Output = T>,
@@ -278,8 +311,7 @@ where
     /// assert_eq!(&v.0, &[-a,-b,-c]);
     /// ```
     fn neg(self) -> Self::Output {
-        let v: Vec<T> = self.0.iter().map(|a| -*a).collect();
-        VecN(v.try_into().expect("Pray to God or something."))
+        VecN(array::from_fn(|i| -self.0[i]))
     }
 }
 impl<T, const L: usize> PartialEq for VecN<T, L>
@@ -287,6 +319,7 @@ where
     T: PartialEq<T>,
 {
     /// **Vector**-`VecN` `==` operation.
+    ///
     /// # Example
     /// ```rust
     /// use maeth::vector::VecN;
@@ -334,73 +367,40 @@ pub trait VecNFloat<T> {
     fn rotate(self, angle: T) -> Self;
 }
 
-impl<const L: usize> VecNFloat<f32> for VecN<f32, L> {
-    #[allow(clippy::cast_precision_loss)]
-    fn abs(&self) -> f32 {
-        let li32 = i32::try_from(L).expect("L should be smaller than i32::MAX");
-        let mut sum = 0_f32;
-        for i in self.0 {
-            sum += i.powi(li32);
-        }
-        sum.powf(1.0 / L as f32)
-    }
-    fn rotate(self, angle: f32) -> Self {
-        assert!(self.0.len() >= 2, "Vector need >= 2 items to rotate.");
-        let perp = self.get_perp().expect("Get (a) perpetual VecN in rotate()");
-        let rad = angle.to_radians();
-        let (c, s) = (rad.cos(), rad.sin());
-        self * c + perp * s
-    }
-}
-impl<const L: usize> VecNFloat<f64> for VecN<f64, L> {
-    #[allow(clippy::cast_precision_loss)]
-    fn abs(&self) -> f64 {
-        let li32 = i32::try_from(L).expect("L should be smaller than i32::MAX");
-        let mut sum = 0_f64;
-        for i in self.0 {
-            sum += i.powi(li32);
-        }
-        sum.powf(1.0 / L as f64)
-    }
-    fn rotate(self, angle: f64) -> Self {
-        assert!(self.0.len() >= 2, "Vector need >= 2 items to rotate.");
-        let perp = self.get_perp().expect("Get (a) perpetual VecN in rotate()");
-        let rad = angle.to_radians();
-        let (c, s) = (rad.cos(), rad.sin());
-        self * c + perp * s
-    }
-}
+macro_rules! impl_vec_n_float {
+    ($($t:ty),* $(,)?) => {
+        $(
+            impl<const L: usize> VecNFloat<$t> for VecN<$t, L> {
+                #[allow(clippy::cast_precision_loss)]
+                fn abs(&self) -> $t {
+                    let li = i32::try_from(L).expect("L should be smaller than i32::MAX");
+                    let mut sum: $t = 0.0;
+                    for i in self.0 {
+                        sum += i.powi(li);
+                    }
+                    sum.powf(1.0 / L as $t)
+                }
+                fn rotate(self, angle: $t) -> Self {
+                    assert!(self.0.len() >= 2, "Vector need >= 2 items to rotate.");
+                    let perp = self.get_perp().expect("Get (a) perpetual VecN in rotate()");
+                    let rad = angle.to_radians();
+                    let (c, s) = (rad.cos(), rad.sin());
+                    self * c + perp * s
+                }
 
-impl<const L: usize> PartialOrd for VecN<f32, L> {
-    /// **Vector**-`VecN` `==` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b,c) = (3.0, 4.0, 6.0);
-    /// let v1 = VecN([a,b,c]);
-    /// assert_eq!(v1, VecN([a,b,c]));
-    /// ```
-    fn partial_cmp(&self, rhs: &Self) -> Option<std::cmp::Ordering> {
-        let l_abs = self.abs();
-        let r_abs = rhs.abs();
-        l_abs.partial_cmp(&r_abs)
-    }
+            }
+            // impl `<`, `>`, `<=`, `>=`
+            impl<const L: usize> PartialOrd for VecN<$t, L> {
+                fn partial_cmp(&self, rhs: &Self) -> Option<std::cmp::Ordering> {
+                    let l_abs = self.abs();
+                    let r_abs = rhs.abs();
+                    l_abs.partial_cmp(&r_abs)
+                }
+            }
+        )*
+    };
 }
-impl<const L: usize> PartialOrd for VecN<f64, L> {
-    /// **Vector**-`VecN` `==` operation.
-    /// # Example
-    /// ```rust
-    /// use maeth::vector::VecN;
-    /// let (a,b,c) = (3f64, 4f64, 6f64);
-    /// let v1 = VecN([a,b,c]);
-    /// assert_eq!(v1, VecN([a,b,c]));
-    /// ```
-    fn partial_cmp(&self, rhs: &Self) -> Option<std::cmp::Ordering> {
-        let l_abs = self.abs();
-        let r_abs = rhs.abs();
-        l_abs.partial_cmp(&r_abs)
-    }
-}
+impl_vec_n_float!(f32, f64);
 
 // ========== Fixed Sized Vectors ==========
 

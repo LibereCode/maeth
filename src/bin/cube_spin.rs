@@ -1,4 +1,4 @@
-//! Impl Data variant
+//! Animate spinning cubes
 
 use std::{thread::sleep, time::Duration};
 
@@ -122,7 +122,7 @@ impl Data {
 /// # Panics
 /// Will panic if converting a slice of `buf[u8]` into a `&str` fails.
 /// Could also panic (theoretically) if a buf access is _out-of-bounds_.
-pub fn run() {
+pub fn main() {
     let mut data = Data::default();
 
     #[allow(clippy::large_stack_arrays)]
