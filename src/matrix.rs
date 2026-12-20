@@ -624,3 +624,52 @@ where
     let rotation = matrix_mul(&matrix_mul(&rot_x, &rot_y), &rot_z);
     move |lhs| matrix_mul(lhs, &rotation)
 }
+
+/// "_Cheat-ish_" function that simplify product of all 3 3D rotation matrices.
+///
+/// Input args are the `point` you want to be transformed, and pre-calculated $sinus$|$cosinus$
+/// for each combination of angles(radians):`[x|y|z]` and `[.sin()|.cos()]`.
+///
+/// # Example
+/// ```rust
+/// use std::f32::consts::PI;
+/// use maeth::matrix;
+///
+/// let rads: [f32; 3] = [0.0, 0.0, PI / 2.0]; // rotate around z-axis
+/// let sin_xyz = [ rads[0].sin(), rads[1].sin(), rads[2].sin() ];
+/// let cos_xyz = [ rads[0].cos(), rads[1].cos(), rads[2].cos() ];
+/// let mut point: [f32; 3] = [1.0, 2.0, 3.0];
+///
+/// let p2 = matrix::rotate_3d_row_simplified(&point, &sin_xyz, &cos_xyz);
+/// let zeroed = [p2.0[0]-2.0, p2.0[1]+1.0, p2.0[2]-3.0];
+/// assert!(zeroed[0]<10e-6);
+/// assert!(zeroed[1]<10e-6);
+/// assert!(zeroed[2]<10e-6);
+/// ```
+#[rustfmt::skip]
+pub fn rotate_3d_row_simplified<T>(
+    point: &[T; 3],
+    sin_xyz: &[T; 3],
+    cos_xyz: &[T; 3],
+) -> VecN<T, 3>
+where
+    T: From<f32> + Mul<T, Output = T> + Sub<T, Output = T> + Add<T, Output = T> + Copy,
+{
+    VecN([
+          point[1] * sin_xyz[0] * sin_xyz[1] * cos_xyz[2] -
+          point[2] * cos_xyz[0] * sin_xyz[1] * cos_xyz[2] +
+          point[1] * cos_xyz[0] * sin_xyz[2] +
+          point[2] * sin_xyz[0] * sin_xyz[2] +
+          point[0] * cos_xyz[1] * cos_xyz[2],
+
+          point[1] * cos_xyz[0] * cos_xyz[2] +
+          point[2] * sin_xyz[0] * cos_xyz[2] -
+          point[1] * sin_xyz[0] * sin_xyz[1] * sin_xyz[2] +
+          point[2] * cos_xyz[0] * sin_xyz[1] * sin_xyz[2] -
+          point[0] * cos_xyz[1] * sin_xyz[2],
+
+          point[2] * cos_xyz[0] * cos_xyz[1] -
+          point[1] * sin_xyz[0] * cos_xyz[1] +
+          point[0] * sin_xyz[1]
+    ])
+}

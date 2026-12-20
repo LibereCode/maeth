@@ -1,8 +1,8 @@
-//! WARN: Bad
+//! Trying to use my matrix|vector library.
 use std::{thread, time::Duration};
 
 use maeth::{
-    matrix::{self, MatrixMN},
+    matrix::{self, rotate_3d_row_simplified},
     vector::VecN,
 };
 
@@ -37,37 +37,41 @@ struct CosSin {
 pub struct Data {
     rads: Vec3,
     hor_off: f32,
-    trig: Trig,
-    // cos_sin: CosSin,
+    sin_xyz: [f32; 3],
+    cos_xyz: [f32; 3],
 }
 
-/// WARN huge performance cost, because of repeated matrix multiplication when angle is known
-fn get_trig(rads: &Vec3) -> Trig {
-    Box::new(matrix::get_rotate_3d_col(rads.0[0], rads.0[1], rads.0[2]))
-}
+// /// WARN huge performance cost, because of repeated matrix multiplication when angle is known
+// fn get_trig(rads: &Vec3) -> Trig {
+//     Box::new(matrix::get_rotate_3d_col(rads.0[0], rads.0[1], rads.0[2]))
+// }
 
 impl Data {
-    // #[rustfmt::skip]
-    // fn trig_update(&mut self ) {
-    //     self.cos_sin = CosSin {
-    //         xs: self.rads.0[0].sin(), xc: self.rads.0[0].cos(),
-    //         ys: self.rads.0[1].sin(), yc: self.rads.0[1].cos(),
-    //         zs: self.rads.0[2].sin(), zc: self.rads.0[2].cos(),
-    //     }
-    // }
+    fn trig_update(&mut self) {
+        self.sin_xyz = [
+            self.rads.0[0].sin(),
+            self.rads.0[1].sin(),
+            self.rads.0[2].sin(),
+        ];
+        self.cos_xyz = [
+            self.rads.0[0].cos(),
+            self.rads.0[1].cos(),
+            self.rads.0[2].cos(),
+        ];
+    }
 
-    /// Run once per (main-)loop to update trigonometry for current radians (angles).
-    fn get_trig(&mut self) {
-        self.trig = get_trig(&self.rads);
+    fn get_dim(&mut self, point: &[f32; 3]) -> VecN<f32, 3> {
+        rotate_3d_row_simplified(point, &self.sin_xyz, &self.cos_xyz)
     }
 
     #[allow(clippy::cast_possible_truncation)]
     fn calc_surface(&mut self, cube: Vec3, c: u8, z_buf: &mut [f32], buf: &mut [u8]) {
-        let mut dim = (self.trig)(&MatrixMN::from([[cube.0[0]], [cube.0[1]], [cube.0[2]]]));
-        dim.0[2].0[0] += DISTANCE_FROM_CAM;
-        let ooz = 1_f32 / (&dim.get(2, 0));
-        let xp = (f32::from(WIDTH) / 2.0 + self.hor_off + K1 * ooz * dim.0[0].0[0] * 2.0) as i32;
-        let yp = (f32::from(HEIGHT) / 2.0 + K1 * ooz * dim.0[1].0[0]) as i32;
+        // let mut dim = (self.trig)(&MatrixMN::from([[cube.0[0]], [cube.0[1]], [cube.0[2]]]));
+        let mut dim = self.get_dim(&cube.0);
+        dim.0[2] += DISTANCE_FROM_CAM;
+        let ooz = 1_f32 / (&dim.0[2]);
+        let xp = (f32::from(WIDTH) / 2.0 + self.hor_off + K1 * ooz * dim.0[0] * 2.0) as i32;
+        let yp = (f32::from(HEIGHT) / 2.0 + K1 * ooz * dim.0[1]) as i32;
         let idx = xp.saturating_add(yp.saturating_mul(i32::from(WIDTH)));
         if idx >= 0 {
             #[allow(clippy::cast_sign_loss)]
@@ -116,9 +120,10 @@ fn main() {
     let mut data = Data {
         rads: VecN::new([0.0, 0.0, 0.0]),
         hor_off: 0.0,
-        trig: get_trig(&VecN::new([0.0, 0.0, 0.0])),
+        // trig: get_trig(&VecN::new([0.0, 0.0, 0.0])),
+        sin_xyz: [0.0, 0.0, 0.0],
+        cos_xyz: [0.0, 0.0, 0.0],
     };
-    data.get_trig();
 
     #[allow(clippy::large_stack_arrays)]
     let mut z_buf: [f32; BUF_LEN] = [0f32; BUF_LEN];
@@ -132,7 +137,7 @@ fn main() {
         buf.fill(BACKGROUND_ASCII_CODE);
         z_buf.fill(0.0);
 
-        data.get_trig();
+        data.trig_update();
         data.animate_cube(20.0, 0.0, &mut z_buf, &mut buf);
         // data.animate_cube(10.0, 1.0, &mut z_buf, &mut buf);
         // data.animate_cube(5.0, 8.0, &mut z_buf, &mut buf);
