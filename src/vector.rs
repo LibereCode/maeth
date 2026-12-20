@@ -16,7 +16,7 @@ pub struct VecN<T, const L: usize>(pub [T; L]);
 
 impl<T, const L: usize> VecN<T, L>
 where
-    T: Debug + Copy + Neg<Output = T> + From<u8>,
+    T: Debug + Copy + Neg<Output = T> + From<f32>,
 {
     #[must_use]
     pub fn new(a: [T; L]) -> Self {
@@ -76,7 +76,7 @@ where
         if len < 2 {
             return None;
         }
-        let mut perp = [T::from(0u8); L];
+        let mut perp = [T::from(0f32); L];
         (perp[0], perp[1]) = (-self.0[1], self.0[0]);
         Some(Self(perp))
     }
@@ -103,13 +103,13 @@ impl<T, const L: usize> From<[T; L]> for VecN<T, L> {
 /// ```
 pub fn plus<T, const L: usize>(lhs: &VecN<T, L>, rhs: &VecN<T, L>) -> VecN<T, L>
 where
-    T: Debug + Copy + Neg<Output = T> + Add<T, Output = T> + From<u8>,
+    T: Debug + Copy + Neg<Output = T> + Add<T, Output = T> + From<f32>,
 {
     VecN(array::from_fn(|i| lhs.0[i] + rhs.0[i]))
 }
 impl<T, const L: usize> Add for VecN<T, L>
 where
-    T: Debug + Copy + Neg<Output = T> + Add<T, Output = T> + From<u8>,
+    T: Debug + Copy + Neg<Output = T> + Add<T, Output = T> + From<f32>,
 {
     type Output = Self;
     fn add(self, rhs: Self) -> Self::Output {
@@ -131,13 +131,13 @@ where
 /// ```
 pub fn increment_by<T, const L: usize>(lhs: &mut VecN<T, L>, rhs: &VecN<T, L>)
 where
-    T: Debug + Copy + Neg<Output = T> + AddAssign<T> + From<u8>,
+    T: Debug + Copy + Neg<Output = T> + AddAssign<T> + From<f32>,
 {
     let _ = lhs.zip_assign(rhs, |a, b| *a += b);
 }
 impl<T, const L: usize> AddAssign for VecN<T, L>
 where
-    T: Debug + Copy + Neg<Output = T> + AddAssign<T> + From<u8>,
+    T: Debug + Copy + Neg<Output = T> + AddAssign<T> + From<f32>,
 {
     fn add_assign(&mut self, rhs: Self) {
         increment_by(self, &rhs);
@@ -157,13 +157,13 @@ where
 /// ```
 pub fn minus<T, const L: usize>(lhs: &VecN<T, L>, rhs: &VecN<T, L>) -> VecN<T, L>
 where
-    T: Debug + Copy + Neg<Output = T> + Sub<T, Output = T> + From<u8>,
+    T: Debug + Copy + Neg<Output = T> + Sub<T, Output = T> + From<f32>,
 {
     VecN(array::from_fn(|i| lhs.0[i] - rhs.0[i]))
 }
 impl<T, const L: usize> Sub for VecN<T, L>
 where
-    T: Debug + Copy + Neg<Output = T> + Sub<T, Output = T> + From<u8>,
+    T: Debug + Copy + Neg<Output = T> + Sub<T, Output = T> + From<f32>,
 {
     type Output = Self;
     fn sub(self, rhs: Self) -> Self::Output {
@@ -185,13 +185,13 @@ where
 /// ```
 pub fn decrement_by<T, const L: usize>(lhs: &mut VecN<T, L>, rhs: &VecN<T, L>)
 where
-    T: Debug + Copy + Neg<Output = T> + SubAssign<T> + From<u8>,
+    T: Debug + Copy + Neg<Output = T> + SubAssign<T> + From<f32>,
 {
     let _ = lhs.zip_assign(rhs, |a, b| *a -= b);
 }
 impl<T, const L: usize> SubAssign for VecN<T, L>
 where
-    T: Debug + Copy + Neg<Output = T> + SubAssign<T> + From<u8>,
+    T: Debug + Copy + Neg<Output = T> + SubAssign<T> + From<f32>,
 {
     fn sub_assign(&mut self, rhs: Self) {
         decrement_by(self, &rhs);
@@ -211,13 +211,13 @@ where
 /// ```
 pub fn multiply<T, const L: usize>(lhs: &VecN<T, L>, rhs: &VecN<T, L>) -> VecN<T, L>
 where
-    T: Debug + From<u8> + Copy + Neg<Output = T> + Mul<T, Output = T>,
+    T: Debug + From<f32> + Copy + Neg<Output = T> + Mul<T, Output = T>,
 {
     VecN(array::from_fn(|i| lhs.0[i] * rhs.0[i]))
 }
 impl<T, const L: usize> Mul for VecN<T, L>
 where
-    T: Debug + From<u8> + Copy + Neg<Output = T> + Mul<T, Output = T>,
+    T: Debug + From<f32> + Copy + Neg<Output = T> + Mul<T, Output = T>,
 {
     type Output = Self;
     fn mul(self, rhs: Self) -> Self::Output {
@@ -270,13 +270,13 @@ impl_vec_scalar_mul!(f32, f64, i32, i64, u32);
 /// ```
 pub fn scale_by<T, const L: usize>(lhs: &mut VecN<T, L>, rhs: &VecN<T, L>)
 where
-    T: Debug + From<u8> + Copy + Neg<Output = T> + MulAssign<T>,
+    T: Debug + From<f32> + Copy + Neg<Output = T> + MulAssign<T>,
 {
     let _ = lhs.zip_assign(rhs, |a, b| *a *= b);
 }
 impl<T, const L: usize> MulAssign for VecN<T, L>
 where
-    T: Debug + From<u8> + Copy + Neg<Output = T> + MulAssign<T>,
+    T: Debug + From<f32> + Copy + Neg<Output = T> + MulAssign<T>,
 {
     fn mul_assign(&mut self, rhs: Self) {
         scale_by(self, &rhs);

@@ -1,8 +1,11 @@
 //! Linear-algebra, matrices, and shiit.
+//!
+//! # TODO:
+//! - [ ] Change base T required trait to `From<f32>` (floating-numbers).
 
 use std::{
     array,
-    fmt::Debug,
+    fmt::{self, Debug},
     iter::Sum,
     ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign},
 };
@@ -19,11 +22,11 @@ use crate::vector::{self, VecN};
 ///
 /// Recommend to have `T` by one of the _primitive number-types_.
 #[derive(Debug)]
-pub struct MatrixMN<T, const M: usize, const N: usize>(pub [VecN<T, N>; M]);
+pub struct MatrixMN<T: From<f32>, const M: usize, const N: usize>(pub [VecN<T, N>; M]);
 
 impl<T, const M: usize, const N: usize> MatrixMN<T, M, N>
 where
-    T: Copy,
+    T: Copy + From<f32>,
 {
     pub fn new(m: [VecN<T, N>; M]) -> Self {
         Self(m)
@@ -31,6 +34,22 @@ where
 
     pub fn get(&self, row: usize, col: usize) -> T {
         self.0[row].0[col]
+    }
+}
+
+impl<T: fmt::Display + From<f32>, const M: usize, const N: usize> fmt::Display
+    for MatrixMN<T, M, N>
+{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "[")?;
+        for i in 0..M {
+            write!(f, "[")?;
+            for j in 0..N {
+                write!(f, "\t{:<8.2}", self.0[i].0[j])?;
+            }
+            write!(f, "\t],\n ")?;
+        }
+        write!(f, "\r]")
     }
 }
 
@@ -45,15 +64,30 @@ where
 /// assert_eq!(&m.0[0].0, &[a,b,c]);
 /// assert_eq!(&m.0[1].0, &[d,e,f]);
 /// ```
-pub fn from_arr<T, const N: usize, const M: usize>(arr: [[T; N]; M]) -> MatrixMN<T, M, N> {
+pub fn from_arr<T: From<f32>, const N: usize, const M: usize>(
+    arr: [[T; N]; M],
+) -> MatrixMN<T, M, N> {
     MatrixMN(arr.map(|row| VecN(row)))
 }
-impl<T, const M: usize, const N: usize> From<[[T; N]; M]> for MatrixMN<T, M, N> {
+impl<T: From<f32> + Copy, const M: usize, const N: usize> From<[[T; N]; M]> for MatrixMN<T, M, N> {
     fn from(arr: [[T; N]; M]) -> Self {
-        let mut iter = arr.into_iter();
-        MatrixMN(array::from_fn(|_| VecN(iter.next().unwrap())))
+        MatrixMN(array::from_fn(|i| VecN(arr[i])))
     }
 }
+macro_rules! impl_from_non_float {
+    ($($t:ty),* $(,)?) => {
+        $(
+            impl<const M: usize, const N: usize> From<[[$t; N]; M]> for MatrixMN<f64, M, N> {
+                fn from(arr: [[$t; N]; M]) -> Self {
+                    MatrixMN(array::from_fn(|i| {
+                        VecN(array::from_fn(|j| f64::from(arr[i][j])))
+                    }))
+                }
+            }
+        )*
+    };
+}
+impl_from_non_float!(u32, i32);
 
 /// Create a matrix(-vector) from a `VecN`
 ///
@@ -65,12 +99,36 @@ impl<T, const M: usize, const N: usize> From<[[T; N]; M]> for MatrixMN<T, M, N> 
 /// let mat_v = MatrixMN::from(v);
 /// assert_eq!(&mat_v.0[0].0, &[a,b,c,d]);
 /// ```
-pub fn from_vec_n<T, const L: usize>(v: VecN<T, L>) -> MatrixMN<T, 1, L> {
+pub fn from_vec_n<T: From<f32>, const L: usize>(v: VecN<T, L>) -> MatrixMN<T, 1, L> {
     MatrixMN([v])
 }
-impl<T, const L: usize> From<VecN<T, L>> for MatrixMN<T, 1, L> {
+impl<T: From<f32>, const L: usize> From<VecN<T, L>> for MatrixMN<T, 1, L> {
     fn from(v: VecN<T, L>) -> Self {
         from_vec_n(v)
+    }
+}
+
+impl<T: From<f32>, const M: usize, const N: usize> From<MatrixMN<T, M, N>> for Vec<[T; N]> {
+    fn from(value: MatrixMN<T, M, N>) -> Self {
+        let mut out = Vec::new();
+        for i in value.0 {
+            out.push(i.0);
+        }
+        out
+    }
+}
+impl<T: From<f32>, const M: usize, const N: usize> From<MatrixMN<T, M, N>> for [VecN<T, N>; M] {
+    fn from(value: MatrixMN<T, M, N>) -> Self {
+        value.0
+    }
+}
+impl<T, const M: usize, const N: usize> From<MatrixMN<T, M, N>> for [[T; N]; M]
+where
+    T: From<f32>,
+    [T; N]: Copy,
+{
+    fn from(value: MatrixMN<T, M, N>) -> Self {
+        array::from_fn(|i| value.0[i].0)
     }
 }
 
@@ -98,13 +156,13 @@ pub fn plus<T, const M: usize, const N: usize>(
     rhs: &MatrixMN<T, M, N>,
 ) -> MatrixMN<T, M, N>
 where
-    T: Add<T, Output = T> + Neg<Output = T> + Copy + Debug + From<u8>,
+    T: From<f32> + Add<T, Output = T> + Neg<Output = T> + Copy + Debug,
 {
     MatrixMN(array::from_fn(|i| lhs.0[i] + rhs.0[i]))
 }
 impl<T, const M: usize, const N: usize> Add for MatrixMN<T, M, N>
 where
-    T: Add<T, Output = T> + Neg<Output = T> + Copy + Debug + From<u8>,
+    T: From<f32> + Add<T, Output = T> + Neg<Output = T> + Copy + Debug,
 {
     type Output = Self;
     fn add(self, rhs: Self) -> Self::Output {
@@ -135,7 +193,7 @@ pub fn increment_by<T, const M: usize, const N: usize>(
     lhs: &mut MatrixMN<T, M, N>,
     rhs: &MatrixMN<T, M, N>,
 ) where
-    T: AddAssign<T> + Add<T, Output = T> + Neg<Output = T> + Copy + Debug + From<u8>,
+    T: From<f32> + AddAssign<T> + Add<T, Output = T> + Neg<Output = T> + Copy + Debug,
 {
     for (i, r) in lhs.0.iter_mut().enumerate() {
         let _ = r.zip_assign(&rhs.0[i], |a, b| *a += b);
@@ -143,7 +201,7 @@ pub fn increment_by<T, const M: usize, const N: usize>(
 }
 impl<T, const M: usize, const N: usize> AddAssign for MatrixMN<T, M, N>
 where
-    T: AddAssign<T> + Add<T, Output = T> + Neg<Output = T> + Copy + Debug + From<u8>,
+    T: From<f32> + AddAssign<T> + Add<T, Output = T> + Neg<Output = T> + Copy + Debug,
 {
     fn add_assign(&mut self, rhs: Self) {
         increment_by(self, &rhs);
@@ -181,13 +239,13 @@ pub fn minus<T, const M: usize, const N: usize>(
     rhs: &MatrixMN<T, M, N>,
 ) -> MatrixMN<T, M, N>
 where
-    T: Sub<T, Output = T> + Neg<Output = T> + Copy + Debug + From<u8>,
+    T: From<f32> + Sub<T, Output = T> + Neg<Output = T> + Copy + Debug,
 {
     MatrixMN(array::from_fn(|i| lhs.0[i] - rhs.0[i]))
 }
 impl<T, const M: usize, const N: usize> Sub for MatrixMN<T, M, N>
 where
-    T: Sub<T, Output = T> + Neg<Output = T> + Copy + Debug + From<u8>,
+    T: From<f32> + Sub<T, Output = T> + Neg<Output = T> + Copy + Debug,
 {
     type Output = Self;
     fn sub(self, rhs: Self) -> Self::Output {
@@ -218,7 +276,7 @@ fn decrement_by<T, const M: usize, const N: usize>(
     lhs: &mut MatrixMN<T, M, N>,
     rhs: &MatrixMN<T, M, N>,
 ) where
-    T: SubAssign<T> + Sub<T, Output = T> + Neg<Output = T> + Copy + Debug + From<u8>,
+    T: From<f32> + SubAssign<T> + Sub<T, Output = T> + Neg<Output = T> + Copy + Debug,
 {
     for (i, r) in lhs.0.iter_mut().enumerate() {
         let _ = r.zip_assign(&rhs.0[i], |a, b| *a -= b);
@@ -226,7 +284,7 @@ fn decrement_by<T, const M: usize, const N: usize>(
 }
 impl<T, const M: usize, const N: usize> SubAssign for MatrixMN<T, M, N>
 where
-    T: SubAssign<T> + Sub<T, Output = T> + Neg<Output = T> + Copy + Debug + From<u8>,
+    T: From<f32> + SubAssign<T> + Sub<T, Output = T> + Neg<Output = T> + Copy + Debug,
 {
     fn sub_assign(&mut self, rhs: Self) {
         decrement_by(self, &rhs);
@@ -235,7 +293,7 @@ where
 
 impl<T, const M: usize, const N: usize> Neg for MatrixMN<T, M, N>
 where
-    T: Neg<Output = T> + Copy + Debug + Default,
+    T: From<f32> + Neg<Output = T> + Copy + Debug + Default,
 {
     type Output = Self;
     /// `VecN` _Unary_ `-` operation.
@@ -277,7 +335,7 @@ pub fn scalar_mul<T, const M: usize, const N: usize>(
     scalar: T,
 ) -> MatrixMN<T, M, N>
 where
-    T: Mul<T, Output = T> + Debug + Copy,
+    T: From<f32> + Mul<T, Output = T> + Debug + Copy,
 {
     MatrixMN(array::from_fn(|i| vector::scalar_mul(&lhs.0[i], scalar)))
 }
@@ -293,7 +351,7 @@ macro_rules! impl_scalar_mul {
         )*
     };
 }
-impl_scalar_mul!(f32, f64, i32, i64, u32);
+impl_scalar_mul!(f32, f64);
 
 /// Get the **Transpose** of the matrix.
 /// Using transpose twice on the same value will return original.
@@ -326,7 +384,7 @@ impl_scalar_mul!(f32, f64, i32, i64, u32);
 /// assert_eq!(&matrix_tr_tr.0[0].0, &[a,b,c]);
 /// assert_eq!(&matrix_tr_tr.0[1].0, &[d,e,f]);
 /// ```
-pub fn get_trans<T: Copy, const N: usize, const M: usize>(
+pub fn get_trans<T: From<f32> + Copy, const N: usize, const M: usize>(
     matrix: &MatrixMN<T, N, M>,
 ) -> MatrixMN<T, M, N> {
     MatrixMN(array::from_fn(|i| {
@@ -335,7 +393,7 @@ pub fn get_trans<T: Copy, const N: usize, const M: usize>(
 }
 impl<T, const M: usize, const N: usize> MatrixMN<T, N, M>
 where
-    T: Copy,
+    T: From<f32> + Copy,
 {
     pub fn trans(&self) -> MatrixMN<T, M, N> {
         get_trans(self)
@@ -391,7 +449,7 @@ pub fn matrix_mul<T, const M: usize, const N: usize, const P: usize>(
     rhs: &MatrixMN<T, N, P>,
 ) -> MatrixMN<T, M, P>
 where
-    T: Copy + Mul<Output = T> + Sum<T>,
+    T: From<f32> + Copy + Mul<Output = T> + Sum<T>,
 {
     MatrixMN(array::from_fn(|i| {
         VecN(array::from_fn(|j| {
@@ -401,7 +459,7 @@ where
 }
 impl<T, const M: usize, const N: usize, const P: usize> Mul<MatrixMN<T, N, P>> for MatrixMN<T, M, N>
 where
-    T: Copy + Add<T, Output = T> + Mul<Output = T> + AddAssign<T> + Sum,
+    T: From<f32> + Copy + Add<T, Output = T> + Mul<Output = T> + AddAssign<T> + Sum,
 {
     type Output = MatrixMN<T, M, P>;
     fn mul(self, rhs: MatrixMN<T, N, P>) -> Self::Output {
@@ -415,36 +473,36 @@ where
 #[must_use]
 pub fn rotation_x<T>(theta: f32) -> MatrixMN<T, 3, 3>
 where
-    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32>,
 {
     MatrixMN::from([
-        [T::from(1u8), T::from(0u8), T::from(0u8)],
-        [T::from(0u8), T::from(theta.cos()), T::from(-theta.sin())],
-        [T::from(0u8), T::from(theta.sin()), T::from(theta.cos())],
+        [T::from(1f32), T::from(0f32), T::from(0f32)],
+        [T::from(0f32), T::from(theta.cos()), T::from(-theta.sin())],
+        [T::from(0f32), T::from(theta.sin()), T::from(theta.cos())],
     ])
 }
 /// y-axis rotation matrix
 #[must_use]
 pub fn rotation_y<T>(theta: f32) -> MatrixMN<T, 3, 3>
 where
-    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+    T: From<f32> + Copy + Mul<Output = T> + Sum<T> + From<f32>,
 {
     MatrixMN::from([
-        [T::from(theta.cos()), T::from(0u8), T::from(theta.sin())],
-        [T::from(0u8), T::from(1u8), T::from(0u8)],
-        [T::from(-theta.sin()), T::from(0u8), T::from(theta.cos())],
+        [T::from(theta.cos()), T::from(0f32), T::from(theta.sin())],
+        [T::from(0f32), T::from(1f32), T::from(0f32)],
+        [T::from(-theta.sin()), T::from(0f32), T::from(theta.cos())],
     ])
 }
 /// z-axis rotation matrix
 #[must_use]
 pub fn rotation_z<T>(theta: f32) -> MatrixMN<T, 3, 3>
 where
-    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+    T: From<f32> + Copy + Mul<Output = T> + Sum<T> + From<f32>,
 {
     MatrixMN::from([
-        [T::from(theta.cos()), T::from(-theta.sin()), T::from(0u8)],
-        [T::from(theta.sin()), T::from(theta.cos()), T::from(0u8)],
-        [T::from(0u8), T::from(0u8), T::from(1u8)],
+        [T::from(theta.cos()), T::from(-theta.sin()), T::from(0f32)],
+        [T::from(theta.sin()), T::from(theta.cos()), T::from(0f32)],
+        [T::from(0f32), T::from(0f32), T::from(1f32)],
     ])
 }
 
@@ -486,7 +544,7 @@ pub fn rotate_3d_col<T, const P: usize>(
     theta_z: f32,
 ) -> MatrixMN<T, 3, P>
 where
-    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32>,
 {
     let rot_z = matrix_mul(&rotation_z(theta_z), rhs);
     let rot_y = matrix_mul(&rotation_y(theta_y), &rot_z);
@@ -531,7 +589,7 @@ pub fn rotate_3d_row<T, const P: usize>(
     theta_z: f32,
 ) -> MatrixMN<T, P, 3>
 where
-    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32>,
 {
     let rot_x = matrix_mul(lhs, &rotation_x(theta_x));
     let rot_y = matrix_mul(&rot_x, &rotation_y(theta_y));
@@ -544,7 +602,7 @@ pub fn get_rotate_3d_col<T, const P: usize>(
     theta_z: f32,
 ) -> impl Fn(&MatrixMN<T, 3, P>) -> MatrixMN<T, 3, P>
 where
-    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32>,
 {
     let rot_x = rotation_x(theta_x);
     let rot_y = rotation_y(theta_y);
@@ -558,7 +616,7 @@ pub fn get_rotate_3d_row<T, const P: usize>(
     theta_z: f32,
 ) -> impl Fn(&MatrixMN<T, P, 3>) -> MatrixMN<T, P, 3>
 where
-    T: Copy + Mul<Output = T> + Sum<T> + From<f32> + From<u8>,
+    T: Copy + Mul<Output = T> + Sum<T> + From<f32>,
 {
     let rot_x = rotation_x(theta_x);
     let rot_y = rotation_y(theta_y);
