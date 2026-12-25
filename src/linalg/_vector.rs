@@ -64,7 +64,7 @@ where
     /// Will return `None` if `VecN` has fewer than $2$ elements.
     /// # Example
     /// ```rust
-    /// use maeth::vector::VecN;
+    /// use maeth::linalg::vector::VecN;
     /// let (a,b,c,d) = (1.0f32, 3.0f32, 3.0f32, 7.0f32);
     /// let va: VecN<f32, 4> = VecN([a,b,c,d]);
     /// let perp = va.get_perp().unwrap();
@@ -85,7 +85,7 @@ where
 impl<T, const L: usize> From<[T; L]> for VecN<T, L> {
     /// # Example
     /// ```rust
-    /// use maeth::vector::VecN;
+    /// use maeth::linalg::vector::VecN;
     /// ```
     fn from(value: [T; L]) -> Self {
         VecN(value)
@@ -96,7 +96,7 @@ impl<T, const L: usize> From<[T; L]> for VecN<T, L> {
 ///
 /// # Example
 /// ```rust
-/// use maeth::vector::{self,VecN};
+/// use maeth::linalg::vector::{self,VecN};
 /// let (a,b, c,d) = (3.0, 4.0, 6.0, 8.0);
 /// let v: VecN<f32, 2> = vector::plus(&VecN([a,b]), &VecN([c,d]));
 /// assert_eq!(&v.0, &[a+c,b+d]);
@@ -123,7 +123,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::vector::{self,VecN};
+/// use maeth::linalg::vector::{self,VecN};
 /// let (a,b,c,d) = (3.0,4.0, 6.0,8.0);
 /// let mut v: VecN<f32, 2> = VecN([a,b]);
 /// vector::increment_by(&mut v, &VecN([c,d]));
@@ -150,7 +150,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::vector::{self, VecN};
+/// use maeth::linalg::vector::{self, VecN};
 /// let (a,b, c,d) = (3.0, 4.0, 6.0, 8.0);
 /// let v: VecN<f32, 2> = vector::minus(&VecN([a,b]), &VecN([c,d]));
 /// assert_eq!(&v.0, &[a-c,b-d]);
@@ -177,7 +177,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::vector::{self, VecN};
+/// use maeth::linalg::vector::{self, VecN};
 /// let (a,b,c,d) = (3.0,4.0, 6.0,8.0);
 /// let mut v: VecN<f32, 2> = VecN([a,b]);
 /// vector::decrement_by(&mut v, &VecN([c,d]));
@@ -204,7 +204,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::vector::{self, VecN};
+/// use maeth::linalg::vector::{self, VecN};
 /// let (a,b, c,d) = (3.0, 4.0, 6.0, 8.0);
 /// let v: VecN<f32, 2> = vector::multiply(&VecN([a,b]), &VecN([c,d]));
 /// assert_eq!(&v.0, &[a*c,b*d]);
@@ -231,7 +231,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::vector::{self, VecN};
+/// use maeth::linalg::vector::{self, VecN};
 /// let (a,b,c) = (3_f64, 4_f64, 5_f64);
 /// let v: VecN<f64, 2> = vector::scalar_mul(&VecN([a,b]), c);
 /// assert_eq!(&v.0, &[a*c, b*c]);
@@ -262,7 +262,7 @@ impl_vec_scalar_mul!(f32, f64, i32, i64, u32);
 ///
 /// # Example
 /// ```rust
-/// use maeth::vector::{self, VecN};
+/// use maeth::linalg::vector::{self, VecN};
 /// let (a,b,c,d) = (3.0,4.0, 6.0,8.0);
 /// let mut v = VecN([a,b]);
 /// vector::scale_by(&mut v, &VecN([c,d]));
@@ -305,7 +305,7 @@ where
     /// `VecN` _Unary_ `-` operation.
     /// # Example
     /// ```rust
-    /// use maeth::vector::VecN;
+    /// use maeth::linalg::vector::VecN;
     /// let (a, b, c) = (3.0, 4.0, 6.0);
     /// let v = -VecN([a,b,c]);
     /// assert_eq!(&v.0, &[-a,-b,-c]);
@@ -322,7 +322,7 @@ where
     ///
     /// # Example
     /// ```rust
-    /// use maeth::vector::VecN;
+    /// use maeth::linalg::vector::VecN;
     /// let (a,b,c) = (3.0, 4.0, 6.0);
     /// let v1 = VecN([a,b,c]);
     /// assert_eq!(v1, VecN([a,b,c]));
@@ -341,7 +341,7 @@ pub trait VecNFloat<T> {
     /// `((self.0).powi(2) + (self.1).powi(2)).sqrt()`
     /// # Example
     /// ```rust
-    /// use maeth::vector::{VecN, VecNFloat};
+    /// use maeth::linalg::vector::{VecN, VecNFloat};
     /// let (x, y) = (3.0f32, 4.0f32);
     /// let v = VecN([x,y]);
     /// assert_eq!(v.abs(), (x.powi(2)+y.powi(2)).sqrt() );
@@ -358,7 +358,7 @@ pub trait VecNFloat<T> {
     /// $$
     /// # Example
     /// ```rust
-    /// use maeth::vector::{VecN, VecNFloat};
+    /// use maeth::linalg::vector::{VecN, VecNFloat};
     /// let (x, y) = (3.0f32, 4.0f32);
     /// let v = VecN([x,y]).rotate(90.0);
     /// assert_eq!((v.0[0].round(), v.0[1].round()), (-y, x));
@@ -415,7 +415,7 @@ impl<T> Vec2<T> {
     /// $ vector(a,b) $
     /// # Example
     /// ```rust
-    /// use maeth::vector::Vec2;
+    /// use maeth::linalg::vector::Vec2;
     /// let (a, b) = (3.0, 4.0);
     /// let v = Vec2 { x: a, y: b };
     /// assert_eq!((v.x, v.y), (a, b));
@@ -429,7 +429,7 @@ pub trait Vec2Float<T> {
     /// $ |vector(a,b)|  = (a²+b²)^½ $
     /// # Example
     /// ```rust
-    /// use maeth::vector::{Vec2, Vec2Float};
+    /// use maeth::linalg::vector::{Vec2, Vec2Float};
     /// let (x, y) = (3.0f32, 4.0f32);
     /// let v = Vec2 { x, y };
     /// assert_eq!(v.abs(), (x.powi(2)+y.powi(2)).sqrt() );
@@ -446,7 +446,7 @@ pub trait Vec2Float<T> {
     /// $$
     /// # Example
     /// ```rust
-    /// use maeth::vector::{Vec2, Vec2Float};
+    /// use maeth::linalg::vector::{Vec2, Vec2Float};
     /// let (x, y) = (3.0f32, 4.0f32);
     /// let v = Vec2 { x, y }.rotate(90.0);
     /// assert_eq!((v.x.round(), v.y.round()), (-y, x));
@@ -487,7 +487,7 @@ impl<T: Add<T, Output = T>> Add for Vec2<T> {
     /// $ vector(a,b) + vector(c,d) = vector(a+c,b+d) $
     /// # Example
     /// ```rust
-    /// use maeth::vector::Vec2;
+    /// use maeth::linalg::vector::Vec2;
     /// let (a, b, c, d) = (3.0f32, 4.0f32, 5.0f32, 12.0f32);
     /// let v = Vec2 { x: a, y: b } + Vec2 { x: c, y: d };
     /// assert_eq!((v.x, v.y), (a+c, b+d));
@@ -504,7 +504,7 @@ impl<T: Sub<T, Output = T>> Sub for Vec2<T> {
     type Output = Self;
     /// # Example
     /// ```rust
-    /// use maeth::vector::Vec2;
+    /// use maeth::linalg::vector::Vec2;
     /// let (a, b, c, d) = (3.0f32, 4.0f32, 5.0f32, 12.0f32);
     /// let v = Vec2 { x: a, y: b } - Vec2 { x: c, y: d };
     /// assert_eq!((v.x, v.y), (a-c, b-d));
@@ -522,7 +522,7 @@ impl<T: Mul<T, Output = T>> Mul for Vec2<T> {
     /// $ vector(a,b) * vector(c,d) = vector(ac,bd) $
     /// # Example
     /// ```rust
-    /// use maeth::vector::Vec2;
+    /// use maeth::linalg::vector::Vec2;
     /// let (a, b, c, d) = (3.0f32, 4.0f32, 5.0f32, 12.0f32);
     /// let v = Vec2 { x: a, y: b } * Vec2 { x: c, y: d };
     /// assert_eq!((v.x, v.y), (a*c, b*d));
@@ -540,7 +540,7 @@ impl Mul<f32> for Vec2<f32> {
     /// $ vector(a,b) * c = vector(ac,bc) $
     /// # Example
     /// ```rust
-    /// use maeth::vector::Vec2;
+    /// use maeth::linalg::vector::Vec2;
     /// let (x, y, s) = (1.0f32, 2.0f32, 3.0f32);
     /// let v = Vec2 { x, y } * s;
     /// assert_eq!((v.x, v.y), (x*s, y*s));
@@ -558,7 +558,7 @@ impl Mul<f64> for Vec2<f64> {
     /// $ vector(a,b) * c = vector(ac,bc) $
     /// # Example
     /// ```rust
-    /// use maeth::vector::Vec2;
+    /// use maeth::linalg::vector::Vec2;
     /// let (x, y, s) = (1.0f64, 2.0f64, 3.0f64);
     /// let v = Vec2 { x, y } * s;
     /// assert_eq!((v.x, v.y), (x*s, y*s));
@@ -575,7 +575,7 @@ impl<T: Neg<Output = T>> Neg for Vec2<T> {
     /// $ -vector(a,b)  = vector(-a,-b) $
     /// # Example
     /// ```rust
-    /// use maeth::vector::Vec2;
+    /// use maeth::linalg::vector::Vec2;
     /// let (x, y) = (3.0f32, 4.0f32);
     /// let v = - Vec2 { x, y };
     /// assert_eq!((v.x, v.y), (-x, -y));

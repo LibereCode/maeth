@@ -1,5 +1,8 @@
 //! Linear-algebra, matrices, and shiit.
 //!
+//! # NOTE:
+//! - old, prefer `super::matrix`
+//!
 //! # TODO:
 //! - [ ] Change base T required trait to `From<f32>` (floating-numbers).
 
@@ -10,13 +13,13 @@ use std::{
     ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign},
 };
 
-use crate::vector::{self, VecN};
+use crate::linalg::vector::{self, VecN};
 
 /// A Math-`Matrix`, of type `T`,
 /// with `M` _rows_ (height), `N` _columns_ (width).
 /// See [wikipedia's explanation](https://en.wikipedia.org/wiki/Matrix_(mathematics))
 ///
-/// Uses `maeth::vector::VecN`, as it already impl a lot of `std::ops`.
+/// Uses `maeth::linalg::vector::VecN`, as it already impl a lot of `std::ops`.
 /// Alt without: `pub struct MatrixMN<T, const M: usize, const N: usize>(pub [[T; N]; M]);`
 /// Decided to use a mix, where the inner rows are `VecN`, and collected in an array.
 ///
@@ -57,9 +60,9 @@ impl<T: fmt::Display + From<f32>, const M: usize, const N: usize> fmt::Display
 ///
 /// # Example
 /// ```rust
-/// use maeth::matrix::{self,MatrixMN};
+/// use maeth::linalg::matrix_mn::{self,MatrixMN};
 /// let (a,b,c, d,e,f) = (1.0,2.0,3.0, 4.0,5.0,6.0);
-/// let m = matrix::from_arr([[a,b,c],
+/// let m = matrix_mn::from_arr([[a,b,c],
 ///                           [d,e,f]]);
 /// assert_eq!(&m.0[0].0, &[a,b,c]);
 /// assert_eq!(&m.0[1].0, &[d,e,f]);
@@ -93,7 +96,7 @@ impl_from_non_float!(u32, i32);
 ///
 /// # Example
 /// ```rust
-/// use maeth::matrix::MatrixMN;
+/// use maeth::linalg::matrix_mn::MatrixMN;
 /// let (a,b,c,d) = (1f32,2f32,3f32,4f32);
 /// let v: [[f32; 4]; 1] = [[a,b,c,d]];
 /// let mat_v = MatrixMN::from(v);
@@ -138,7 +141,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::matrix::{self, MatrixMN};
+/// use maeth::linalg::matrix_mn::{self, MatrixMN};
 /// let (a,b,c, d,e,f) = (1.0,2.0,3.0, 4.0,5.0,6.0);
 /// let (g,h,i, j,k,l) = (7.0,8.0,9.0, 10.0,11.0,12.0);
 /// let arr_lhs: [[f32; 3]; 2] = [[a,b,c],
@@ -147,7 +150,7 @@ where
 ///                               [j,k,l]];
 /// let mat_lhs = MatrixMN::from(arr_lhs);
 /// let mat_rhs = MatrixMN::from(arr_rhs);
-/// let matrix_sum = matrix::plus(&mat_lhs, &mat_rhs);
+/// let matrix_sum = matrix_mn::plus(&mat_lhs, &mat_rhs);
 /// assert_eq!(&matrix_sum.0[0].0, &[a+g, b+h, c+i]);
 /// assert_eq!(&matrix_sum.0[1].0, &[d+j, e+k, f+l]);
 /// ```
@@ -176,7 +179,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::matrix::{self, MatrixMN};
+/// use maeth::linalg::matrix_mn::{self, MatrixMN};
 /// let (a,b,c, d,e,f) = (1.0,2.0,3.0, 4.0,5.0,6.0);
 /// let (g,h,i, j,k,l) = (7.0,8.0,9.0, 10.0,11.0,12.0);
 /// let arr_lhs: [[f32; 3]; 2] = [[a,b,c],
@@ -185,7 +188,7 @@ where
 ///                               [j,k,l]];
 /// let mut mat_lhs = MatrixMN::from(arr_lhs);
 /// let mat_rhs = MatrixMN::from(arr_rhs);
-/// matrix::increment_by(&mut mat_lhs, &mat_rhs);
+/// matrix_mn::increment_by(&mut mat_lhs, &mat_rhs);
 /// assert_eq!(&mat_lhs.0[0].0, &[a+g, b+h, c+i]);
 /// assert_eq!(&mat_lhs.0[1].0, &[d+j, e+k, f+l]);
 /// ```
@@ -217,7 +220,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::matrix::{MatrixMN,minus};
+/// use maeth::linalg::matrix_mn::{MatrixMN,minus};
 ///
 /// let (a,b,c, d,e,f) = (1.0, 2.0, 3.0 , 4.0, 5.0, 6.0);
 /// let (g,h,i, j,k,l) = (7.0, 8.0, 9.0 , 10.0,11.0,12.0);
@@ -259,7 +262,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::matrix::MatrixMN;
+/// use maeth::linalg::matrix_mn::MatrixMN;
 ///
 /// let (a,b,c, d,e,f) = (1.0, 2.0, 3.0 , 4.0, 5.0, 6.0);
 /// let (g,h,i, j,k,l) = (7.0, 8.0, 9.0 , 10.0,11.0,12.0);
@@ -300,7 +303,7 @@ where
     ///
     /// # Example
     /// ```rust
-    /// use maeth::matrix::MatrixMN;
+    /// use maeth::linalg::matrix_mn::MatrixMN;
     ///
     /// let (a,b,c, d,e,f) = (1f32,2f32,3f32, 4f32,5f32,6f32);
     /// let mat_lhs = MatrixMN::from([[a,b,c],
@@ -320,13 +323,13 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::matrix::{self,MatrixMN};
+/// use maeth::linalg::matrix_mn::{self,MatrixMN};
 ///
 /// let (a,b,c, d,e,f, g) = (1.0,2.0,3.0, 4.0,5.0,6.0, 7.0);
 /// let mat_lhs = MatrixMN::from([[a,b,c],
 ///                               [d,e,f]]);
 ///
-/// let matrix_prod = matrix::scalar_mul(&mat_lhs, g);
+/// let matrix_prod = matrix_mn::scalar_mul(&mat_lhs, g);
 /// assert_eq!(&matrix_prod.0[0].0, &[a*g, b*g, c*g]);
 /// assert_eq!(&matrix_prod.0[1].0, &[d*g, e*g, f*g]);
 /// ```
@@ -367,7 +370,7 @@ impl_scalar_mul!(f32, f64);
 ///
 /// # Example
 /// ```rust
-/// use maeth::{matrix::MatrixMN, vector::VecN};
+/// use maeth::linalg::{matrix_mn::MatrixMN, vector::VecN};
 ///
 /// let (a,b,c, d,e,f) = (1.0,2.0,3.0, 4.0,5.0,6.0);
 /// let matrix = MatrixMN::from([[ a, b, c ],
@@ -423,7 +426,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::matrix::{MatrixMN, matrix_mul};
+/// use maeth::linalg::matrix_mn::{MatrixMN, matrix_mul};
 /// let (a,b,c , d,e,f) = (1.0,2.0,3.0  ,   4.0,5.0,6.0);
 /// let (g,h, i,j, k,l) = (7.0,8.0, 9.0,10.0, 11.0,12.0);
 ///
@@ -517,7 +520,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::matrix::{self, MatrixMN};
+/// use maeth::linalg::matrix_mn::{self, MatrixMN};
 /// use std::f32::consts::PI;
 ///
 /// let [rads_x, rads_y, rads_z] = [PI / 2f32, PI / 2f32, PI / 2f32];
@@ -525,13 +528,13 @@ where
 ///
 /// let rhs: MatrixMN<f64, 3, P> = MatrixMN::from([[1_f64], [2_f64], [3_f64]]);
 ///
-/// let rot /* closure */ = matrix::rotate_3d_col(&rhs, rads_x, rads_y, rads_z);
+/// let rot /* closure */ = matrix_mn::rotate_3d_col(&rhs, rads_x, rads_y, rads_z);
 /// // == [[3.0], [2.0], [-1.0]]
 /// assert!((rot.get(0,0)-3.0).abs() < 1e-6);
 /// assert!((rot.get(1,0)+2.0).abs() < 1e-6);
 /// assert!((rot.get(2,0)-1.0).abs() < 1e-6);
 ///
-/// let rot /* closure */ = matrix::rotate_3d_col(&rhs, rads_x, rads_y, rads_z);
+/// let rot /* closure */ = matrix_mn::rotate_3d_col(&rhs, rads_x, rads_y, rads_z);
 /// // == [[-1.0], [2.0], [-3.0]]
 /// assert!((rot.get(0,0)-3.0).abs() < 1e-6);
 /// assert!((rot.get(1,0)+2.0).abs() < 1e-6);
@@ -562,7 +565,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use maeth::matrix::{self, MatrixMN};
+/// use maeth::linalg::matrix_mn::{self, MatrixMN};
 /// use std::f32::consts::PI;
 ///
 /// let [rads_x, rads_y, rads_z] = [PI / 2f32, PI / 2f32, PI / 2f32];
@@ -570,13 +573,13 @@ where
 ///
 /// let lhs: MatrixMN<f64, P, 3> = MatrixMN::from([[1_f64, 2_f64, 3_f64]]);
 ///
-/// let rot /* closure */ = matrix::rotate_3d_row(&lhs, rads_x, rads_y, rads_z);
+/// let rot /* closure */ = matrix_mn::rotate_3d_row(&lhs, rads_x, rads_y, rads_z);
 /// // == [[3.0], [2.0], [-1.0]]
 /// assert!((rot.get(0,0)-3.0).abs() < 1e-6);
 /// assert!((rot.get(0,1)+2.0).abs() < 1e-6);
 /// assert!((rot.get(0,2)-1.0).abs() < 1e-6);
 ///
-/// let rot /* closure */ = matrix::rotate_3d_row(&lhs, rads_x, rads_y, rads_z);
+/// let rot /* closure */ = matrix_mn::rotate_3d_row(&lhs, rads_x, rads_y, rads_z);
 /// // == [[-1.0], [2.0], [-3.0]]
 /// assert!((rot.get(0,0)-3.0).abs() < 1e-6);
 /// assert!((rot.get(0,1)+2.0).abs() < 1e-6);
@@ -633,14 +636,14 @@ where
 /// # Example
 /// ```rust
 /// use std::f32::consts::PI;
-/// use maeth::matrix;
+/// use maeth::linalg::matrix_mn;
 ///
 /// let rads: [f32; 3] = [0.0, 0.0, PI / 2.0]; // rotate around z-axis
 /// let sin_xyz = [ rads[0].sin(), rads[1].sin(), rads[2].sin() ];
 /// let cos_xyz = [ rads[0].cos(), rads[1].cos(), rads[2].cos() ];
 /// let mut point: [f32; 3] = [1.0, 2.0, 3.0];
 ///
-/// let p2 = matrix::rotate_3d_row_simplified(&point, &sin_xyz, &cos_xyz);
+/// let p2 = matrix_mn::rotate_3d_row_simplified(&point, &sin_xyz, &cos_xyz);
 /// let zeroed = [p2.0[0]-2.0, p2.0[1]+1.0, p2.0[2]-3.0];
 /// assert!(zeroed[0]<10e-6);
 /// assert!(zeroed[1]<10e-6);
